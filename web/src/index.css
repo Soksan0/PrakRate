@@ -1,22 +1,85 @@
 @import "tailwindcss";
 
+/*
+  PrakRate: the blue of a bank counter, the gold of the riel board's best number.
+  Archivo carries everything; its width axis does the work a second typeface would
+  (wide for headlines and the board, normal for reading). Khmer is set in Kantumruy Pro.
+*/
 @theme {
-  --font-sans: "Inter", "Noto Sans Khmer", ui-sans-serif, system-ui, sans-serif;
-  --color-brand-50: #eff4ff;
-  --color-brand-100: #dbe6fe;
-  --color-brand-500: #2563eb;
-  --color-brand-600: #1d4ed8;
-  --color-brand-700: #1e40af;
-  --color-brand-900: #1e3a8a;
-  --color-ink: #0f172a;
-  --color-accent: #fbbf24;
+  --font-sans: "Archivo", "Kantumruy Pro", ui-sans-serif, system-ui, sans-serif;
+  --color-deep: #14286b;
+  --color-deeper: #0d1b4d;
+  --color-royal: #2447d6;
+  --color-royal-ink: #1a36b0;
+  --color-sky: #e9eefc;
+  --color-paper: #f5f7fb;
+  --color-ink: #0e1630;
+  --color-ink-2: #4a5470;
+  --color-ink-3: #6b7491;
+  --color-line: #dde3ef;
+  --color-gold: #f6c343;
+  --color-gold-ink: #6b4a00;
+  --color-gold-soft: #fdf3d4;
+  --color-ok: #127a4a;
+  --color-ok-soft: #e4f5ec;
+  --color-warn: #a4510b;
+  --color-warn-soft: #fdf0e1;
+  --color-down: #b4361f;
 }
 
-html:lang(km) body { font-family: "Noto Sans Khmer", "Inter", sans-serif; line-height: 1.7; }
-body { @apply bg-slate-50 text-ink antialiased; }
-.tabular { font-variant-numeric: tabular-nums; }
-.card { @apply bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)]; }
-.chip { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
-.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500; }
-.seg { @apply rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:text-ink; }
-.seg[aria-pressed="true"] { @apply bg-white text-ink shadow-sm; }
+:root { color-scheme: light; }
+html:lang(km) body { font-family: "Kantumruy Pro", "Archivo", sans-serif; line-height: 1.7; }
+body { @apply bg-paper text-ink antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+.wide { font-stretch: 118%; }
+.narrow { font-stretch: 88%; }
+::selection { background: var(--color-gold); color: var(--color-ink); }
+a { text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--color-royal); outline-offset: 2px; }
+
+/* Surfaces: one radius for containers, a smaller one for controls. */
+.panel { @apply rounded-2xl border border-line bg-white; }
+.chip { @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap; }
+
+/* Buttons answer the hand: lift on hover, sink on press. */
+.btn {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold select-none;
+  transition: transform .12s ease, box-shadow .15s ease, background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn:active { transform: translateY(1px) scale(.98); }
+.btn-primary {
+  @apply bg-royal text-white;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(13 27 77 / .25), 0 4px 12px -4px rgb(36 71 214 / .55);
+}
+.btn-primary:hover { @apply bg-royal-ink; box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 2px 4px rgb(13 27 77 / .25), 0 8px 18px -6px rgb(36 71 214 / .6); transform: translateY(-1px); }
+.btn-primary:active { box-shadow: inset 0 2px 4px rgb(13 27 77 / .35); transform: translateY(1px) scale(.98); }
+.btn-primary:disabled { @apply cursor-not-allowed bg-ink-3/40; box-shadow: none; transform: none; }
+.btn-quiet { @apply border border-line bg-white text-ink; box-shadow: 0 1px 0 rgb(14 22 48 / .04); }
+.btn-quiet:hover { @apply border-ink-3/50 bg-paper; transform: translateY(-1px); box-shadow: 0 3px 8px -4px rgb(14 22 48 / .2); }
+.btn-quiet:active { box-shadow: inset 0 1px 3px rgb(14 22 48 / .15); transform: translateY(1px) scale(.98); }
+.btn-ghost { @apply text-ink-2; }
+.btn-ghost:hover { @apply bg-sky text-royal-ink; }
+
+/* Rows and tiles that open something lift slightly and point their arrow. */
+.lift { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgb(14 22 48 / .35); border-color: color-mix(in srgb, var(--color-royal) 45%, var(--color-line)); }
+.lift:active { transform: translateY(0); box-shadow: none; }
+.lift .go { transition: transform .15s ease, color .15s ease, background-color .15s ease, border-color .15s ease; }
+.lift:hover .go { transform: translateX(3px); @apply border-royal bg-royal text-white; }
+
+/* Form fields */
+.field { @apply rounded-xl border border-line bg-white px-3 py-2; transition: border-color .15s ease, box-shadow .15s ease; }
+.field:hover { @apply border-ink-3/50; }
+.field:focus-within { @apply border-royal; box-shadow: 0 0 0 4px rgb(36 71 214 / .14); }
+.field :focus-visible { outline: none; }
+
+/* The swap button turns half a circle each press. */
+.spin { transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+
+/* The one page-load moment: the rate board fills in, row by row. */
+@keyframes row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.board-row { animation: row-in .45s cubic-bezier(.2, .7, .2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

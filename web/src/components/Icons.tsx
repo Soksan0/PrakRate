@@ -1,7 +1,7 @@
-type P = { className?: string }
-const base = (d: React.ReactNode, cls = 'size-5') => ({ className }: P) => (
+type P = { className?: string; style?: React.CSSProperties }
+const base = (d: React.ReactNode, cls = 'size-5') => ({ className, style }: P) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
-    className={className ?? cls} aria-hidden="true">{d}</svg>)
+    className={className ?? cls} style={style} aria-hidden="true">{d}</svg>)
 export const SwapIcon = base(<><path d="M7 16V4M3 8l4-4 4 4" /><path d="M17 8v12m4-4-4 4-4-4" /></>)
 export const ArrowLeft = base(<path d="M19 12H5m7-7-7 7 7 7" />)
 export const ArrowRight = base(<path d="M5 12h14m-7-7 7 7-7 7" />)
@@ -17,3 +17,8 @@ export const External = base(<><path d="M14 4h6v6M20 4l-9 9" /><path d="M19 14v5
 export const Trophy = base(<><path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H4v1a4 4 0 0 0 4 4m8-5h4v1a4 4 0 0 1-4 4M12 13v4m-4 3h8" /></>)
 export const Table = base(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18M9 4v16" /></>)
 export const Chart = base(<path d="M3 20h18M5 16l4-5 4 3 6-8" />)
+export const Phone = base(<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />)
+export const Send = base(<path d="m21 3-9 18-2-8-8-2 19-8Z" />)
+export const Navigate = base(<path d="m3 11 18-8-8 18-2-8-8-2Z" />)
+export const Search = base(<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>)
+export const ChevronDown = base(<path d="m6 9 6 6 6-6" />)

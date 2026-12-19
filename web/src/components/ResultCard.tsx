@@ -1,62 +1,74 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Provider } from '../lib/types'
-import type { Result } from '../lib/payout'
-import { money, pct, rate } from '../lib/format'
-import { useI18n, type Key } from '../lib/i18n'
-import { FreshnessChip, ProviderAvatar, VerificationBadge } from './Badges'
-import { ArrowRight, Bank, MapPin, Store, Trophy } from './Icons'
+import type { Offer } from '../lib/compare'
+import type { Provider } from '../lib/data'
+import { ago, initials, money, pct, rateText } from '../lib/format'
+import { useI18n } from '../lib/i18n'
+import CountUp from './CountUp'
+import { ArrowRight, Check, Clock } from './Icons'
 
-export default function ResultCard({ r, provider, have, want, best, mid, now, href }: {
-  r: Result; provider: Provider; have: string; want: string; best: number | null; mid: number | null; now: Date; href: string
+/** Banks whose own icon is in public/logos. Any other bank, or a logo that fails to load, shows initials. */
+const LOGOS = new Set(['acleda', 'canadia', 'ftb', 'kbprasac', 'sacombank', 'wing'])
+
+export function BankTile({ id, name, size = 'md' }: { id: string; name: string; size?: 'sm' | 'md' | 'lg' }) {
+  const [broken, setBroken] = useState(false)
+  const box = size === 'lg' ? 'size-14 rounded-xl text-lg' : size === 'sm' ? 'size-8 rounded-lg text-xs' : 'size-11 rounded-xl text-sm'
+  return LOGOS.has(id) && !broken ? (
+    <img src={`./logos/${id}.png`} alt="" width={64} height={64} loading="lazy" onError={() => setBroken(true)}
+      className={`shrink-0 bg-white object-cover ring-1 ring-black/10 ${box}`} />
+  ) : (
+    <div aria-hidden className={`wide grid shrink-0 place-items-center bg-sky font-bold text-royal-ink ${box}`}>{initials(name)}</div>
+  )
+}
+
+export function Freshness({ iso, current, now }: { iso: string; current: boolean; now: number }) {
+  const { t, lang } = useI18n()
+  return current
+    ? <span className="chip bg-ok-soft text-ok" title={new Date(iso).toString()}><Check className="size-3.5" />{t('updated')} {ago(iso, now, lang)}</span>
+    : <span className="chip bg-warn-soft text-warn" title={new Date(iso).toString()}><Clock className="size-3.5" />{t('older')} {ago(iso, now, lang)}</span>
+}
+
+export default function ResultCard({ o, p, want, best, nbc, now, href }: {
+  o: Offer; p: Provider; want: string; best: number | null; nbc: number | null; now: number; href: string
 }) {
   const { t } = useI18n()
-  const q = r.quote
-  const sellsBase = have === q.base
-  const used = sellsBase ? q.buy : q.sell
-  const isBest = r.rankable && best != null && r.payout === best
-  const diff = r.payout != null && best != null ? r.payout - best : null
-  const vsMid = r.payout != null && mid ? r.payout / mid - 1 : null
-  const KindIcon = provider.kind === 'bank' ? Bank : Store
+  const isBest = o.current && best != null && o.payout === best
+  const behind = o.current && best != null ? best - o.payout : 0
+  const rates = o.steps.map(s => rateText(s.r.base, s.r.quote, s.rate)).join(', ')
 
   return (
-    <Link to={href} className={`card group block p-4 sm:p-5 transition hover:border-brand-500 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-500 ${isBest ? 'ring-2 ring-brand-500 border-brand-500' : ''} ${!r.rankable ? 'opacity-75' : ''}`}>
-      {isBest && <div className="-mt-1 mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-2.5 py-1 text-xs font-bold text-white"><Trophy className="size-3.5" />{t('bestDeal')}</div>}
+    <Link to={href}
+      className={`lift panel block p-4 sm:p-5 ${isBest ? 'border-royal ring-2 ring-royal' : ''} ${o.current ? '' : 'opacity-80'}`}>
+      {isBest && <p className="-mt-1 mb-3 inline-block rounded-md bg-gold px-2 py-0.5 text-xs font-bold text-deeper">{t('paysMost')}</p>}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 gap-3">
-          <ProviderAvatar name={provider.name} kind={provider.kind} />
+          <BankTile id={p.id} name={p.name} />
           <div className="min-w-0 space-y-1.5">
-            <h3 className="font-semibold text-ink group-hover:text-brand-700 truncate">{provider.name}</h3>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-              <span className="inline-flex items-center gap-1"><KindIcon className="size-3.5" />{t(provider.kind === 'bank' ? 'bank' : 'changer')}</span>
-              <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{provider.branches.length} {t(provider.branches.length === 1 ? 'branch' : 'branchesN')}</span>
-              <span className="tabular">{t('rateUsed')}: 1 {q.base} = {rate(used)} {q.quote} <span className="text-slate-400">({t(sellsBase ? 'providerBuys' : 'providerSells')})</span></span>
+            <h3 className="font-semibold">{p.name}</h3>
+            <p className="num text-sm text-ink-2">
+              {o.steps.length > 1 && <span className="text-ink-3">{t('via')} {o.steps[0].to}: </span>}{rates}
             </p>
             <div className="flex flex-wrap gap-1.5">
-              <FreshnessChip f={r.freshness} iso={q.collected_at} now={now} />
-              <VerificationBadge v={q.verification} />
-              {(q.fee_pct > 0 || q.fee_flat > 0) && <span className="chip bg-slate-100 text-slate-700">{t('fee')}: {q.fee_pct ? `${q.fee_pct}%` : `${q.fee_flat} ${q.base}`}</span>}
-              {q.min_amount != null && <span className="chip bg-slate-100 text-slate-700">{t('min')} {q.min_amount} {q.base}</span>}
+              <Freshness iso={o.published_at} current={o.current} now={now} />
+              {o.channel === 'transfer' && <span className="chip bg-sky text-royal-ink" title={t('transferWhy')}>{t('transferOnly')}</span>}
             </div>
-            {!r.rankable && r.reason && <p className="text-xs font-medium text-amber-800">{t(`r_${r.reason}` as Key)}</p>}
           </div>
         </div>
-        <div className="flex items-end justify-between gap-4 sm:gap-5 sm:text-right border-t border-slate-100 pt-3 sm:border-0 sm:pt-0">
+        <div className="flex items-end justify-between gap-4 border-t border-line pt-3 sm:border-0 sm:pt-0 sm:text-right">
           <div>
-            <p className="text-xs text-slate-500">{t('youGet')}</p>
-            <p className={`text-2xl font-extrabold tabular tracking-tight ${r.payout == null ? 'text-slate-400' : 'text-ink'}`}>
-              {r.payout != null ? money(r.payout, want) : '—'} <span className="text-base font-semibold text-slate-500">{want}</span>
+            <p className="text-xs text-ink-3">{t('youGet')}</p>
+            <p className="wide num text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">
+              <CountUp value={o.payout} format={v => money(v, want)} /> <span className="text-base font-semibold text-ink-3">{want}</span>
             </p>
-            <p className="text-xs tabular text-slate-500">
-              {diff != null && diff !== 0 && r.rankable && <span className="text-rose-700">{money(diff, want)} {t('vsBest')} · </span>}
-              {vsMid != null && <span>{pct(vsMid)} {t('vsMid')}</span>}
+            <p className="num text-xs text-ink-3">
+              {behind > 0 && <span className="font-medium text-down">{money(behind, want)} {t('vsBest')}</span>}
+              {behind > 0 && nbc ? <br /> : null}
+              {nbc ? <span>{pct(o.payout / nbc - 1)} {t('vsNbc')}</span> : null}
             </p>
           </div>
-          <span className="btn shrink-0 border border-slate-300 px-3 py-2 text-sm text-slate-700 group-hover:border-brand-500 group-hover:text-brand-700 sm:size-10 sm:p-0 sm:rounded-full" title={t('viewDetails')}>
-            <span className="sm:sr-only">{t('viewDetails')}</span><ArrowRight className="size-4" />
-          </span>
+          <span className="go btn btn-quiet size-10 shrink-0 rounded-full p-0" title={t('details')}><ArrowRight className="size-4" /></span>
         </div>
       </div>
-      {q.conditions && <p className="mt-3 text-xs text-slate-500 border-t border-slate-100 pt-2">{q.conditions}</p>}
     </Link>
   )
 }

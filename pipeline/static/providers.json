@@ -1,0 +1,121 @@
+[
+  {
+    "id": "acleda",
+    "name": "ACLEDA Bank",
+    "kind": "bank",
+    "listing": "public",
+    "contacts": [],
+    "website": "https://www.acledabank.com.kh",
+    "rates_page": "https://www.acledabank.com.kh/kh/eng/ps_cmforeignexchange",
+    "branches_page": "https://www.acledabank.com.kh/kh/eng/cu_branchaddress?bloc=true",
+    "phone": "023 998 777",
+    "head_office": {
+      "address": "Building No. 61, Preah Monivong Blvd., Sangkat Srah Chak, Khan Doun Penh, Phnom Penh",
+      "address_source": "https://www.acledabank.com.kh/kh/eng/contact"
+    },
+    "notes": "Publishes separate rates for cash notes and for transfers."
+  },
+  {
+    "id": "canadia",
+    "name": "Canadia Bank",
+    "kind": "bank",
+    "listing": "public",
+    "contacts": [],
+    "website": "https://www.canadiabank.com.kh",
+    "rates_page": "https://www.canadiabank.com.kh/exchange-rates",
+    "branches_page": "",
+    "phone": "",
+    "head_office": {
+      "address": "No. 315, Ang Doung St., corner of Monivong Blvd., Phnom Penh",
+      "address_source": "https://www.canadiabank.com.kh/exchange-rates"
+    },
+    "notes": "Publishes cash and transfer rates. Most currencies are quoted against US dollars."
+  },
+  {
+    "id": "ftb",
+    "name": "Foreign Trade Bank (FTB)",
+    "kind": "bank",
+    "listing": "public",
+    "contacts": [],
+    "website": "https://ftb.com.kh",
+    "rates_page": "https://ftb.com.kh/products/foreign-exchange",
+    "branches_page": "",
+    "phone": "1800 200 111",
+    "head_office": {
+      "address": "Building No. 33C-D, Czech Republic Blvd., Sangkat Veal Vong, Khan 7 Makara, Phnom Penh",
+      "address_source": "https://ftb.com.kh/products/foreign-exchange"
+    },
+    "notes": "US dollar to riel is for cash and accounts; other currencies are listed for account transfers."
+  },
+  {
+    "id": "kbprasac",
+    "name": "KB Prasac Bank",
+    "kind": "bank",
+    "listing": "public",
+    "contacts": [],
+    "website": "https://www.kbprasacbank.com.kh",
+    "rates_page": "https://www.kbprasacbank.com.kh/en/personal/service/foreign-exchange/",
+    "branches_page": "",
+    "phone": "023 999 911",
+    "head_office": {
+      "address": "Building No. 212, St. 271, Sangkat Tuol Tumpung 2, Khan Chamkarmon, Phnom Penh",
+      "address_source": "https://www.kbprasacbank.com.kh/en/personal/service/foreign-exchange/"
+    },
+    "notes": "Cash rates for US dollar and Thai baht; more currencies for transfers."
+  },
+  {
+    "id": "wing",
+    "name": "Wing Bank",
+    "kind": "bank",
+    "listing": "link",
+    "contacts": [],
+    "website": "https://www.wingbank.com.kh",
+    "rates_page": "https://www.wingbank.com.kh/en/exchange-rate",
+    "branches_page": "https://www.wingbank.com.kh/en/company/locations-services/wing-bank-branches",
+    "phone": "",
+    "head_office": {
+      "address": "Wing Tower, Preah Monivong Blvd., corner of Kampuchea Krom Blvd., Sangkat Monorom, Khan 7 Makara, Phnom Penh",
+      "address_source": "https://www.wingbank.com.kh/en/exchange-rate"
+    },
+    "notes": "Wing's terms of use do not allow its rates to be copied automatically, so PrakRate links to Wing's own rate page instead of showing them."
+  },
+  {
+    "id": "cpb",
+    "name": "Cambodian Public Bank",
+    "kind": "bank",
+    "listing": "link",
+    "contacts": [],
+    "website": "https://www.cpbebank.com",
+    "rates_page": "https://www.cpbebank.com/personal-banking/forex/",
+    "branches_page": "",
+    "phone": "",
+    "head_office": null,
+    "notes": "CPB's rates page doesn't answer PrakRate's automatic requests, so PrakRate links to CPB's own page instead of showing its rates."
+  },
+  {
+    "id": "sacombank",
+    "name": "Sacombank Cambodia",
+    "kind": "bank",
+    "listing": "public",
+    "contacts": [],
+    "website": "https://www.sacombank.com.kh",
+    "rates_page": "https://www.sacombank.com.kh/en/product/currency-exchange-rates",
+    "branches_page": "",
+    "phone": "",
+    "head_office": null,
+    "notes": "Cash rate for US dollars only; other currencies are for transfers."
+  },
+  {
+    "id": "mb",
+    "name": "MB Cambodia",
+    "kind": "bank",
+    "listing": "link",
+    "contacts": [],
+    "website": "https://www.mbcambodia.com",
+    "rates_page": "https://www.mbcambodia.com/en/exchange-rate",
+    "branches_page": "",
+    "phone": "",
+    "head_office": null,
+    "notes": "MB's page shows the time you open it rather than when the rate was set, so PrakRate cannot tell how old a rate is and links to MB's page instead of ranking it."
+  }
+]

@@ -1,141 +1,122 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import ChangerCard, { topPicks } from '../components/ChangerCard'
+import CountUp from '../components/CountUp'
+import { Loading, LoadError } from '../components/Layout'
 import ResultCard from '../components/ResultCard'
 import SearchBar, { parseQuery, toQuery } from '../components/SearchBar'
-import { Info } from '../components/Icons'
-import { latestRef, useDataset } from '../lib/data'
-import { dateTime, money, rate } from '../lib/format'
+import { compareBanks, roundDown } from '../lib/compare'
+import { useChangers, useRates } from '../lib/data'
+import { money, amount, nbcRate, rateText, when } from '../lib/format'
 import { useI18n } from '../lib/i18n'
-import { compare, pairKey, referencePayout } from '../lib/payout'
-
-type Sort = 'best' | 'fresh'
-type Kind = 'all' | 'bank' | 'money_changer'
-
-export function Loading() {
-  const { t } = useI18n()
-  return <div className="mx-auto max-w-6xl px-4 py-16 text-center text-slate-500" role="status">{t('loading')}</div>
-}
-export function LoadError({ error }: { error: string }) {
-  const { t } = useI18n()
-  return <div className="mx-auto max-w-6xl px-4 py-16 text-center text-rose-700" role="alert">{t('loadError')} <code className="text-xs">{error}</code></div>
-}
 
 export default function Results() {
   const { t, lang } = useI18n()
-  const { data, error } = useDataset()
+  const { data, error } = useRates()
+  const { data: changers } = useChangers()
   const [params] = useSearchParams()
+  const nav = useNavigate()
   const s = parseQuery(params)
-  const [sort, setSort] = useState<Sort>('best')
-  const [kind, setKind] = useState<Kind>('all')
-  const now = useMemo(() => new Date(), [data])
+  const [now] = useState(() => Date.now())
 
   const view = useMemo(() => {
     if (!data) return null
-    const pair = pairKey(data.meta.pairs, s.have, s.want)
-    const provById = Object.fromEntries(data.providers.map(p => [p.id, p]))
-    const all = pair ? compare(data.quotes, s.have, s.want, s.amount, s.type === 'any' ? null : s.type, now) : []
-    const filtered = all.filter(r => kind === 'all' || provById[r.quote.provider_id]?.kind === kind)
-    let ranked = filtered.filter(r => r.rankable)
-    if (sort === 'fresh') ranked = [...ranked].sort((a, b) => b.quote.collected_at.localeCompare(a.quote.collected_at))
-    const others = filtered.filter(r => !r.rankable)
-    const best = filtered.find(r => r.rankable)?.payout ?? null
-    const midR = pair && latestRef(data.reference, pair.base, pair.quote, 'mid')
-    const nbcR = pair && latestRef(data.reference, pair.base, pair.quote, 'nbc')
-    const mid = midR ? referencePayout(midR.rate, pair!.base, s.have, s.want, s.amount) : null
-    const nbc = nbcR ? referencePayout(nbcR.rate, pair!.base, s.have, s.want, s.amount) : null
-    const allExpired = all.length > 0 && all.every(r => r.freshness === 'expired')
-    return { pair, provById, ranked, others, best, mid, nbc, midR, nbcR, allExpired }
-  }, [data, s.have, s.want, s.amount, s.type, kind, sort, now])
+    const holidays = new Set(data.meta.holidays)
+    const listed = data.providers.filter(p => p.listing === 'public').map(p => p.id)
+    const { ranked, older } = compareBanks(data.rates, listed, s.have, s.want, s.amount, now, holidays)
+    const official = nbcRate(data.reference.latest, s.have, s.want)
+    const nbc = official ? roundDown(s.want, s.amount * official) : null
+    const byId = Object.fromEntries(data.providers.map(p => [p.id, p]))
+    return { ranked, older, nbc, official, byId, best: ranked[0]?.payout ?? null }
+  }, [data, s.have, s.want, s.amount, now])
 
-  if (error) return <LoadError error={error} />
+  if (error) return <LoadError />
   if (!data || !view) return <Loading />
   const q = toQuery(s)
+  const linkOnly = data.providers.filter(p => p.listing === 'link')
 
   return (
     <div>
-      <div className="md:sticky md:top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto max-w-6xl px-4 py-3"><SearchBar initial={s} pairs={data.meta.pairs} compact /></div>
+      <div className="z-20 border-b border-line bg-white/95 backdrop-blur md:sticky md:top-0">
+        <div className="mx-auto max-w-6xl px-4 py-3">
+          <SearchBar initial={s} currencies={data.meta.currencies} live onChange={n => nav(`/compare?${toQuery(n)}`, { replace: true })} />
+        </div>
       </div>
-      <div className="mx-auto max-w-6xl px-4 py-6 grid gap-6 lg:grid-cols-[240px_1fr]">
-        <aside className="order-2 lg:order-1 space-y-4 lg:sticky lg:top-40 lg:self-start">
-          <section className="card p-4">
-            <h2 className="text-sm font-semibold mb-2">{t('providerType')}</h2>
-            <div className="flex flex-wrap gap-2 lg:flex-col">
-              {(['all', 'bank', 'money_changer'] as Kind[]).map(k => (
-                <label key={k} className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="radio" name="kind" checked={kind === k} onChange={() => setKind(k)} className="accent-brand-600" />
-                  {t(k === 'all' ? 'allTypes' : k === 'bank' ? 'bank' : 'changer')}
-                </label>
-              ))}
-            </div>
-          </section>
-          {view.pair && (view.mid != null || view.nbc != null) && (
-            <section className="card p-4 text-sm space-y-2">
-              <h2 className="font-semibold">{t('reference')}</h2>
-              {view.midR && <RefRow label={t('midMarket')} r={view.midR.rate} payout={view.mid!} base={view.pair.base} quote={view.pair.quote} want={s.want} />}
-              {view.nbcR && <RefRow label={t('nbcRef')} r={view.nbcR.rate} payout={view.nbc!} base={view.pair.base} quote={view.pair.quote} want={s.want} />}
-              <p className="text-xs text-slate-500 flex gap-1.5"><Info className="size-3.5 shrink-0 mt-0.5" />{t('referenceNote')}</p>
-            </section>
-          )}
-        </aside>
 
-        <section aria-live="polite" className="order-1 lg:order-2 min-w-0">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-lg font-bold">
-              {money(s.amount, s.have)} {s.have} → {s.want}
-              <span className="ml-2 text-sm font-normal text-slate-500">{view.ranked.length} {t('results')}</span>
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-[1fr_300px]">
+        <section aria-live="polite" className="min-w-0">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <h1 className="wide num text-2xl font-extrabold tracking-tight">
+              {amount(s.amount, s.have)} {s.have} <span className="text-ink-3">{t('to')}</span> {s.want}
             </h1>
-            <div className="inline-flex rounded-xl bg-slate-200/70 p-1" role="group" aria-label="Sort">
-              {(['best', 'fresh'] as Sort[]).map(k => (
-                <button key={k} className="seg" aria-pressed={sort === k} onClick={() => setSort(k)}>{t(k === 'best' ? 'sortBest' : 'sortFresh')}</button>
-              ))}
-            </div>
+            <p className="text-sm text-ink-3">{view.ranked.length} {t('banksCompared')}</p>
           </div>
 
-          {view.allExpired && <p className="card mb-4 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{t('allExpired')} {dateTime(data.meta.generated_at, lang)}.</p>}
-          {!view.pair && <p className="card p-6 text-slate-600">{t('noPair')}</p>}
-          {view.pair && view.ranked.length === 0 && !view.allExpired && <p className="card p-6 text-slate-600">{t('noResults')}</p>}
-
+          {view.ranked.length === 0 && <p className="panel p-6 text-ink-2">{t('nothingCurrent')}</p>}
           <ol className="space-y-3">
-            {view.ranked.map(r => (
-              <li key={`${r.quote.provider_id}-${r.quote.txn_type}`}>
-                <ResultCard r={r} provider={view.provById[r.quote.provider_id]} have={s.have} want={s.want}
-                  best={view.best} mid={view.mid} now={now} href={`/provider/${r.quote.provider_id}?${q}`} />
+            {view.ranked.map(o => (
+              <li key={o.provider}>
+                <ResultCard o={o} p={view.byId[o.provider]} want={s.want} best={view.best} nbc={view.nbc} now={now} href={`/provider/${o.provider}?${q}`} />
               </li>
             ))}
           </ol>
 
-          {view.others.length > 0 && (
-            <details className="mt-8 group">
-              <summary className="cursor-pointer select-none text-sm font-semibold text-slate-700 hover:text-ink">
-                {t('notRanked')} ({view.others.length})
+          {view.older.length > 0 && (
+            <details className="group mt-6">
+              <summary className="btn btn-ghost -ml-2 rounded-lg px-2 py-1.5 text-sm">
+                <span className="transition-transform group-open:rotate-90">›</span>{t('olderTitle')} ({view.older.length})
               </summary>
-              <p className="mt-1 mb-3 text-sm text-slate-500">{t('notRankedWhy')}</p>
+              <p className="mt-1 mb-3 text-sm text-ink-3">{t('olderWhy')}</p>
               <ul className="space-y-3">
-                {view.others.map(r => (
-                  <li key={`${r.quote.provider_id}-${r.quote.txn_type}`}>
-                    <ResultCard r={r} provider={view.provById[r.quote.provider_id]} have={s.have} want={s.want}
-                      best={view.best} mid={view.mid} now={now} href={`/provider/${r.quote.provider_id}?${q}`} />
+                {view.older.map(o => (
+                  <li key={o.provider}>
+                    <ResultCard o={o} p={view.byId[o.provider]} want={s.want} best={null} nbc={view.nbc} now={now} href={`/provider/${o.provider}?${q}`} />
                   </li>
                 ))}
               </ul>
             </details>
           )}
-          <p className="mt-6 text-xs text-slate-400">{t('generated')}: {dateTime(data.meta.generated_at, lang)} (Phnom Penh)</p>
-        </section>
-      </div>
-    </div>
-  )
-}
 
-function RefRow({ label, r, payout, base, quote, want }: { label: string; r: number; payout: number; base: string; quote: string; want: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-2">
-      <div>
-        <p className="text-slate-600">{label}</p>
-        <p className="text-xs text-slate-400 tabular">1 {base} = {rate(r)} {quote}</p>
+          {linkOnly.length > 0 && (
+            <p className="mt-6 text-sm text-ink-2">
+              {t('linkOnly')}{' '}
+              {linkOnly.map((p, i) => (
+                <span key={p.id}><a href={p.rates_page || p.website} target="_blank" rel="noreferrer" className="font-medium text-royal hover:underline">{p.name}</a>{i < linkOnly.length - 1 ? ', ' : ''}</span>
+              ))}
+            </p>
+          )}
+
+          {changers && (
+            <section className="mt-12" aria-labelledby="call-h">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 id="call-h" className="wide text-xl font-bold">{t('callTitle')}</h2>
+                  <p className="text-sm text-ink-2">{t('callNote')}</p>
+                </div>
+                <Link to="/changers" className="btn btn-quiet px-3 py-2 text-sm">{t('seeAll')} ({changers.length})</Link>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {topPicks(changers).map(c => <ChangerCard key={c.id} c={c} />)}
+              </div>
+            </section>
+          )}
+        </section>
+
+        <aside className="space-y-4 lg:sticky lg:top-32 lg:self-start">
+          {view.nbc != null && view.official && (
+            <section className="panel p-5">
+              <h2 className="text-sm font-semibold text-ink-2">{t('official')}</h2>
+              <p className="mt-1 text-sm text-ink-2">{t('officialLine')}</p>
+              <p className="wide num mt-1 text-2xl font-extrabold">
+                <CountUp value={view.nbc} format={v => money(v, s.want)} /> <span className="text-sm font-semibold text-ink-3">{s.want}</span>
+              </p>
+              <p className="num text-xs text-ink-3">{rateText(s.have, s.want, view.official)}, {when(`${data.reference.latest_day}T12:00:00+07:00`, false, lang)}</p>
+              <p className="mt-3 text-xs text-ink-3">{t('officialNote')}</p>
+            </section>
+          )}
+          <p className="rounded-2xl bg-warn-soft p-4 text-sm text-warn">{t('fees')}</p>
+        </aside>
       </div>
-      <p className="font-semibold tabular text-right">{money(payout, want)} <span className="text-xs text-slate-500">{want}</span></p>
     </div>
   )
 }

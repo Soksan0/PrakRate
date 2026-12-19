@@ -1,95 +1,113 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import SearchBar, { toQuery, type SearchState } from '../components/SearchBar'
-import { ArrowRight, Check, Clock, Info } from '../components/Icons'
-import { useDataset } from '../lib/data'
-import { money } from '../lib/format'
+import Guilloche from '../components/Guilloche'
+import { Loading, LoadError } from '../components/Layout'
+import { ArrowRight } from '../components/Icons'
+import RateBoard from '../components/RateBoard'
+import SearchBar, { DEFAULT_SEARCH, toQuery, type SearchState } from '../components/SearchBar'
+import { compareBanks } from '../lib/compare'
+import { useRates } from '../lib/data'
+import { BankTile } from '../components/ResultCard'
+import { host, money, amount, when } from '../lib/format'
 import { useI18n } from '../lib/i18n'
-import { compare } from '../lib/payout'
 
-const POPULAR: SearchState[] = [
-  { have: 'USD', want: 'KHR', amount: 100, type: 'cash' },
-  { have: 'KHR', want: 'USD', amount: 400000, type: 'cash' },
-  { have: 'THB', want: 'KHR', amount: 1000, type: 'cash' },
-  { have: 'USD', want: 'THB', amount: 200, type: 'cash' },
-  { have: 'VND', want: 'KHR', amount: 1000000, type: 'cash' },
-  { have: 'EUR', want: 'USD', amount: 100, type: 'cash' },
+const COMMON: SearchState[] = [
+  { have: 'USD', want: 'KHR', amount: 100 },
+  { have: 'KHR', want: 'USD', amount: 400000 },
+  { have: 'THB', want: 'KHR', amount: 1000 },
+  { have: 'USD', want: 'THB', amount: 200 },
+  { have: 'VND', want: 'KHR', amount: 1000000 },
+  { have: 'EUR', want: 'USD', amount: 100 },
 ]
-
-const DEFAULT: SearchState = { have: 'USD', want: 'KHR', amount: 100, type: 'cash' }
-const COPY = {
-  en: [
-    ['Ranked by what you receive', 'Fees, minimums and buy/sell direction are applied before ranking.'],
-    ['Every rate shows its age', 'Stale quotes are flagged; expired ones never appear in the ranking.'],
-    ['Sources you can check', 'Each quote shows where it came from and how it was verified.'],
-  ],
-  km: [
-    ['តម្រៀបតាមចំនួនដែលអ្នកទទួលបាន', 'កម្រៃ ចំនួនអប្បបរមា និងទិសដៅទិញ/លក់ ត្រូវបានគណនាមុនពេលតម្រៀប។'],
-    ['អត្រានីមួយៗបង្ហាញពេលវេលា', 'អត្រាចាស់ត្រូវបានសម្គាល់ ហើយអត្រាផុតកំណត់មិនបង្ហាញក្នុងចំណាត់ថ្នាក់ទេ។'],
-    ['ប្រភពដែលអ្នកអាចពិនិត្យបាន', 'អត្រានីមួយៗបង្ហាញប្រភព និងរបៀបផ្ទៀងផ្ទាត់។'],
-  ],
-}
 
 export default function Home() {
   const { t, lang } = useI18n()
-  const { data } = useDataset()
-  const now = useMemo(() => new Date(), [data])
-  const bestFor = (s: SearchState) => {
-    if (!data) return null
-    const r = compare(data.quotes, s.have, s.want, s.amount, s.type === 'any' ? null : s.type, now).find(x => x.rankable)
-    return r ? { payout: r.payout!, name: data.providers.find(p => p.id === r.quote.provider_id)?.name ?? '' } : null
-  }
-  const icons = [Check, Clock, Info]
+  const { data, error } = useRates()
+  const [now] = useState(() => Date.now())
+
+  const common = useMemo(() => {
+    if (!data) return []
+    const holidays = new Set(data.meta.holidays)
+    const listed = data.providers.filter(p => p.listing === 'public').map(p => p.id)
+    return COMMON.map(s => ({ s, best: compareBanks(data.rates, listed, s.have, s.want, s.amount, now, holidays).ranked[0] }))
+  }, [data, now])
+
+  if (error) return <LoadError />
+  const name = (id: string) => data?.providers.find(p => p.id === id)?.name ?? id
+  const banks = data?.meta.sources.filter(s => s.id !== 'nbc') ?? []
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-gradient-to-br from-brand-900 via-brand-700 to-brand-600 text-white">
-        <div aria-hidden className="absolute inset-0 opacity-[0.07] [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:22px_22px]" />
-        <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-28 sm:pt-16">
-          <h1 className="max-w-2xl text-3xl font-extrabold tracking-tight sm:text-5xl">{t('heroTitle')}</h1>
-          <p className="mt-4 max-w-2xl text-white/80 sm:text-lg">{t('heroSub')}</p>
+      <section className="relative overflow-hidden bg-deep text-white">
+        <Guilloche />
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pt-12 pb-16 lg:grid-cols-[1.05fr_1fr] lg:items-start lg:pt-16 lg:pb-20">
+          <div>
+            <h1 className="wide max-w-[16ch] text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl">{t('heroTitle')}</h1>
+            <div className="mt-8 rounded-2xl bg-white p-4 text-ink shadow-[0_24px_50px_-24px_rgb(0_0_0/.55)] sm:p-5">
+              <SearchBar initial={DEFAULT_SEARCH} currencies={data?.meta.currencies ?? ['USD', 'KHR']} />
+            </div>
+          </div>
+          {data ? <RateBoard data={data} now={now} /> : <Loading />}
         </div>
       </section>
-      <div className="relative mx-auto -mt-20 max-w-6xl px-4">
-        <SearchBar initial={DEFAULT} pairs={data?.meta.pairs ?? ['USD/KHR']} />
-      </div>
 
-      <section className="mx-auto max-w-6xl px-4 py-10">
-        <h2 className="mb-4 text-lg font-bold">{t('popular')}</h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {POPULAR.map(s => {
-            const b = bestFor(s)
-            return (
-              <li key={`${s.have}${s.want}`}>
-                <Link to={`/compare?${toQuery(s)}`} className="card group flex items-center justify-between gap-3 p-4 hover:border-brand-500 hover:shadow-md">
-                  <div className="min-w-0">
-                    <p className="font-semibold tabular">{money(s.amount, s.have)} {s.have} → {s.want}</p>
-                    <p className="truncate text-sm text-slate-500 tabular">
-                      {b ? <>{t('bestDeal')}: <span className="font-semibold text-ink">{money(b.payout, s.want)} {s.want}</span> · {b.name}</> : '\u00a0'}
-                    </p>
-                  </div>
-                  <ArrowRight className="size-5 shrink-0 text-slate-400 group-hover:text-brand-600" />
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      {data && (
+        <>
+          <section className="mx-auto max-w-6xl px-4 py-12">
+            <h2 className="wide mb-4 text-xl font-bold">{t('common')}</h2>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {common.map(({ s, best }) => (
+                <li key={`${s.have}${s.want}`} className="min-w-0">
+                  <Link to={`/compare?${toQuery(s)}`} className="lift panel flex items-center justify-between gap-3 p-4">
+                    <div className="min-w-0">
+                      <p className="num font-semibold">{amount(s.amount, s.have)} {s.have} <span className="text-ink-3">{t('to')}</span> {s.want}</p>
+                      {best ? (
+                        <p className="num truncate text-sm text-ink-2">
+                          <span className="font-semibold text-ink">{money(best.payout, s.want)} {s.want}</span> {t('bestAt').toLowerCase()} {name(best.provider)}
+                        </p>
+                      ) : <p className="text-sm text-ink-3">{t('noPair')}</p>}
+                    </div>
+                    <span className="go btn btn-quiet size-9 shrink-0 rounded-full p-0"><ArrowRight className="size-4" /></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-14">
-        <ul className="grid gap-4 sm:grid-cols-3">
-          {COPY[lang].map(([h, p], i) => {
-            const Icon = icons[i]
-            return (
-              <li key={h} className="card p-5">
-                <div className="mb-3 grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon /></div>
-                <h3 className="font-semibold">{h}</h3>
-                <p className="mt-1 text-sm text-slate-600">{p}</p>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+          <section className="mx-auto max-w-6xl px-4 pb-12">
+            <div className="grid gap-6 rounded-2xl border border-gold/50 bg-gold-soft p-6 shadow-[0_1px_0_rgb(255_255_255/.6)_inset] lg:grid-cols-[1fr_1.6fr] lg:items-center">
+              <div>
+                <h2 className="wide text-xl font-bold">{t('sourcesTitle')}</h2>
+                <p className="mt-2 text-sm text-ink-2">{t('sourcesNote')}</p>
+              </div>
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {banks.map(s => (
+                  <li key={s.id} className="flex">
+                    <a href={s.url} target="_blank" rel="noreferrer" className="lift flex w-full min-w-0 items-center gap-3 rounded-xl border border-gold/40 bg-white px-3 py-2.5">
+                      <BankTile id={s.id} name={s.name} size="sm" />
+                      <span className="min-w-0">
+                        <span className="block text-sm leading-snug font-semibold">{s.name}</span>
+                        <span className="block truncate text-xs text-ink-3">{host(s.url)}</span>
+                        <span className="block text-xs text-ink-3">{when(s.read_at, true, lang)}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section className="mx-auto max-w-6xl px-4 pb-16">
+            <div className="flex flex-col gap-5 rounded-2xl bg-sky p-6 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="wide text-xl font-bold">{t('changersTeaserTitle')}</h2>
+                <p className="mt-1 max-w-[60ch] text-ink-2">{t('changersTeaser')}</p>
+              </div>
+              <Link to="/changers" className="btn btn-primary shrink-0 px-5 py-3">{t('findChanger')}</Link>
+            </div>
+          </section>
+        </>
+      )}
     </div>
   )
 }

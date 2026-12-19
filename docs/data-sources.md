@@ -1,27 +1,18 @@
-# Data sources & compliance notes
+# Data sources
 
-| Source | Status | Used for | Notes |
-|---|---|---|---|
-| Seed generator (`core/adapters/seed.py`) | Active | All provider quotes, NBC-style reference | Simulated. Labelled DEMO everywhere in the UI. |
-| Frankfurter (api.frankfurter.dev, ECB data) | Active | Mid-market USD↔THB/SGD/EUR | Reference only. No KHR or VND coverage. |
-| ABA, Canadia, Wing, ACLEDA, KB Prasac, FTB, CIMB websites | Stub, disabled | Future provider quotes | Need terms-of-use review / permission before enabling. |
-| Ly Hour, EMC, independent changers | Not contacted | Future provider quotes | Direct submission or partnership needed. |
-| NBC official exchange rate | Not integrated | Reference | Confirm availability and reuse terms of NBC's published rate before integrating. |
+| Source | How it is read | Shown as |
+|---|---|---|
+| Canadia Bank | `canadiabank.com.kh/exchange-rates`, cash and transfer columns | Ranked |
+| ACLEDA Bank | `acledabank.com.kh` foreign exchange page, "Notes" and "Telegraphic transfer" tabs | Ranked |
+| Foreign Trade Bank | `ftb.com.kh/products/foreign-exchange`; only USD/KHR is for cash | Ranked |
+| KB Prasac Bank | `kbprasacbank.com.kh` foreign exchange page, note and transfer tabs | Ranked |
+| Sacombank Cambodia | `sacombank.com.kh` exchange rate page; only USD has a cash rate | Ranked |
+| NBC official rate | Frankfurter API (`api.frankfurter.dev/v2/rates?providers=NBC`) | Reference line, never ranked |
+| Wing Bank | Not read: its terms of use don't allow copying rates automatically | Link to its page |
+| MB Cambodia | Not read: the page shows the time you open it, not when the rate was set | Link to its page |
+| Cambodian Public Bank | Not read: the page doesn't answer automatic requests | Link to its page |
+| ABA, CIMB, Sathapana | Their pages refuse automatic requests | Listed as not included |
+| Money changers | Hand-kept directory (`pipeline/static/changers.json`); they don't publish rates | Contacts and maps only |
 
-## Demo scenarios built into the seed
-
-- **ACLEDA**: stale (9 h), shown dimmed but still ranked.
-- **Demo Changer – Russian Market**: expired (30 h), excluded from the ranking.
-- **KB Prasac**: indicative only, excluded from the ranking.
-- **Demo Changer – Riverside**: community-reported, 12 h validity.
-- Transfer quotes: USD 1 flat fee with a USD 50 minimum, or a 0.1 % fee on other pairs.
-
-Branch coordinates are approximate neighbourhood centres, not surveyed addresses. Names
-of real institutions are used only to plan the target coverage, and their rates are fictional.
-
-## Open questions (to validate before public launch)
-
-- NBC requirements for publishing or comparing third-party exchange rates.
-- Permission to collect and republish each provider's rates.
-- Consumer-protection rules on rate representations and advertising disclosures.
-- Before going public, consider removing real institution names until permission is obtained.
+Every rate keeps the time the bank says it set it and a link to the page it came from.
+The site shows both next to the rate.

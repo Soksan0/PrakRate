@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { rate as fmtRate } from '../lib/format'
+import { rateNum as fmtRate } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import { Chart, Table } from './Icons'
 
 export interface Series { id: string; label: string; color: string; dash?: string; points: { t: number; v: number }[] }
 
-// Categorical slots 1-3 of the validated reference palette (dataviz skill). Light-mode orange/aqua sit
-// below 3:1 contrast, so lines also differ by dash pattern and carry direct labels plus a table view.
-export const SERIES_COLORS = { provider: '#257de0', nbc: '#f47230', mid: '#00b894' }
+// Lines differ by colour and by dash, and carry direct end labels plus a table view.
+export const SERIES_COLORS = { buy: '#2447d6', sell: '#0f8a8a', nbc: '#b07800' }
 
-const M = { top: 16, right: 92, bottom: 28, left: 64 }
+const M = { top: 16, right: 76, bottom: 28, left: 56 }
 const H = 280
 
 function niceTicks(min: number, max: number, count = 5): number[] {
@@ -62,7 +61,7 @@ export default function HistoryChart({ series, caption }: { series: Series[]; ca
     return { x, y, yTicks, xTicks, days, byDay, ends, iw, ih }
   }, [series, w])
 
-  if (!g) return <p className="text-sm text-slate-500">—</p>
+  if (!g) return <p className="text-sm text-ink-3">—</p>
 
   const fmtDay = (tt: number) => new Date(tt).toLocaleDateString(lang === 'km' ? 'km-KH' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Phnom_Penh' })
 
@@ -84,7 +83,7 @@ export default function HistoryChart({ series, caption }: { series: Series[]; ca
   return (
     <figure>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600" aria-label="Legend">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2" aria-label="Legend">
           {series.map(s => (
             <li key={s.id} className="flex items-center gap-1.5">
               <svg width="18" height="6" aria-hidden><line x1="1" y1="3" x2="17" y2="3" stroke={s.color} strokeWidth="2" strokeDasharray={s.dash} strokeLinecap="round" /></svg>
@@ -92,21 +91,21 @@ export default function HistoryChart({ series, caption }: { series: Series[]; ca
             </li>
           ))}
         </ul>
-        <button onClick={() => setTable(v => !v)} className="btn border border-slate-300 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50">
+        <button onClick={() => setTable(v => !v)} className="btn btn-quiet rounded-lg px-2.5 py-1 text-xs">
           {table ? <Chart className="size-3.5" /> : <Table className="size-3.5" />}{t(table ? 'showChart' : 'showTable')}
         </button>
       </div>
 
       {table ? (
-        <div className="max-h-72 overflow-auto rounded-xl border border-slate-200">
-          <table className="w-full text-sm tabular">
-            <thead className="sticky top-0 bg-slate-50 text-left text-xs text-slate-500">
+        <div className="max-h-72 overflow-auto rounded-xl border border-line">
+          <table className="w-full text-sm num">
+            <thead className="sticky top-0 bg-paper text-left text-xs text-ink-3">
               <tr><th className="px-3 py-2">{t('date')}</th>{series.map(s => <th key={s.id} className="px-3 py-2 text-right">{s.label}</th>)}</tr>
             </thead>
             <tbody>
               {[...g.days].reverse().map(d => (
-                <tr key={d} className="border-t border-slate-100">
-                  <td className="px-3 py-1.5 text-slate-600">{d}</td>
+                <tr key={d} className="border-t border-line">
+                  <td className="px-3 py-1.5 text-ink-2">{d}</td>
                   {series.map(s => <td key={s.id} className="px-3 py-1.5 text-right">{g.byDay[d][s.id] ? fmtRate(g.byDay[d][s.id].v) : '—'}</td>)}
                 </tr>
               ))}
@@ -118,12 +117,12 @@ export default function HistoryChart({ series, caption }: { series: Series[]; ca
           <svg width={w} height={H} role="img" aria-label={caption} className="block overflow-visible select-none">
             {g.yTicks.map(v => (
               <g key={v}>
-                <line x1={M.left} x2={M.left + g.iw} y1={g.y(v)} y2={g.y(v)} stroke="#e2e8f0" />
-                <text x={M.left - 8} y={g.y(v)} dy="0.32em" textAnchor="end" fontSize="11" fill="#64748b" className="tabular">{fmtRate(v)}</text>
+                <line x1={M.left} x2={M.left + g.iw} y1={g.y(v)} y2={g.y(v)} stroke="#dde3ef" />
+                <text x={M.left - 8} y={g.y(v)} dy="0.32em" textAnchor="end" fontSize="11" fill="#6b7491" className="num">{fmtRate(v)}</text>
               </g>
             ))}
             {g.xTicks.map((tt, i) => (
-              <text key={i} x={g.x(tt)} y={H - 8} textAnchor={i === 0 ? 'start' : i === g.xTicks.length - 1 ? 'end' : 'middle'} fontSize="11" fill="#64748b">{fmtDay(tt)}</text>
+              <text key={i} x={g.x(tt)} y={H - 8} textAnchor={i === 0 ? 'start' : i === g.xTicks.length - 1 ? 'end' : 'middle'} fontSize="11" fill="#6b7491">{fmtDay(tt)}</text>
             ))}
             {series.map(s => (
               <path key={s.id} fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dash} strokeLinejoin="round" strokeLinecap="round"
@@ -134,33 +133,33 @@ export default function HistoryChart({ series, caption }: { series: Series[]; ca
               return (
                 <g key={s.id}>
                   <circle cx={g.x(p.t)} cy={g.y(p.v)} r={4} fill={s.color} stroke="#fff" strokeWidth={2} />
-                  <text x={M.left + g.iw + 8} y={y} dy="0.32em" fontSize="11" fill="#334155" fontWeight={600} className="tabular">{fmtRate(p.v)}</text>
+                  <text x={M.left + g.iw + 8} y={y} dy="0.32em" fontSize="11" fill="#0e1630" fontWeight={600} className="num">{fmtRate(p.v)}</text>
                 </g>
               )
             })}
             {hov && (
               <g pointerEvents="none">
-                <line x1={hovX} x2={hovX} y1={M.top} y2={M.top + g.ih} stroke="#94a3b8" strokeDasharray="3 3" />
+                <line x1={hovX} x2={hovX} y1={M.top} y2={M.top + g.ih} stroke="#6b7491" strokeDasharray="3 3" />
                 {series.map(s => hov[s.id] && <circle key={s.id} cx={g.x(hov[s.id].t)} cy={g.y(hov[s.id].v)} r={4.5} fill={s.color} stroke="#fff" strokeWidth={2} />)}
               </g>
             )}
             <rect x={M.left} y={M.top} width={g.iw} height={g.ih} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setHover(null)} />
           </svg>
           {hov && (
-            <div className="pointer-events-none absolute top-2 z-10 min-w-44 rounded-xl border border-slate-200 bg-white/95 p-2.5 text-xs shadow-lg"
+            <div className="pointer-events-none absolute top-2 z-10 min-w-44 rounded-xl border border-line bg-white/95 p-2.5 text-xs shadow-lg"
               style={{ left: Math.min(Math.max(hovX + 12, 0), w - 190) }}>
-              <p className="mb-1 font-semibold text-slate-700">{fmtDay(Object.values(hov)[0].t)}</p>
+              <p className="mb-1 font-semibold text-ink">{fmtDay(Object.values(hov)[0].t)}</p>
               {series.map(s => hov[s.id] && (
                 <p key={s.id} className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-1.5 text-slate-600"><span className="inline-block size-2 rounded-full" style={{ background: s.color }} />{s.label}</span>
-                  <span className="font-semibold tabular text-ink">{fmtRate(hov[s.id].v)}</span>
+                  <span className="flex items-center gap-1.5 text-ink-2"><span className="inline-block size-2 rounded-full" style={{ background: s.color }} />{s.label}</span>
+                  <span className="font-semibold num text-ink">{fmtRate(hov[s.id].v)}</span>
                 </p>
               ))}
             </div>
           )}
         </div>
       )}
-      <figcaption className="mt-2 text-xs text-slate-500">{caption}</figcaption>
+      <figcaption className="mt-2 text-xs text-ink-3">{caption}</figcaption>
     </figure>
   )
 }

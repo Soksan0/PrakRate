@@ -1,0 +1,52 @@
+{
+  "currencies": [
+    "USD",
+    "KHR",
+    "THB",
+    "VND",
+    "CNY",
+    "EUR",
+    "SGD",
+    "JPY",
+    "KRW",
+    "GBP",
+    "AUD",
+    "MYR",
+    "HKD",
+    "TWD",
+    "CAD",
+    "IDR",
+    "LAK"
+  ],
+  "holidays": [
+    "2026-12-29",
+    "2027-01-01",
+    "2027-01-07",
+    "2027-03-08",
+    "2027-05-01",
+    "2027-05-14",
+    "2027-06-18",
+    "2027-09-24",
+    "2027-10-15",
+    "2027-10-29",
+    "2027-11-09"
+  ],
+  "not_included": [
+    {
+      "name": "ABA Bank",
+      "why": "Its rates page refuses automatic requests, so PrakRate cannot read it."
+    },
+    {
+      "name": "CIMB Bank Cambodia",
+      "why": "Its rates page refuses automatic requests, and some buy and sell columns looked swapped."
+    },
+    {
+      "name": "Sathapana Bank",
+      "why": "Its website blocks automatic requests."
+    },
+    {
+      "name": "EMC and street money changers",
+      "why": "They do not publish rates online. Board rates need the changer's permission first."
+    }
+  ]
+}
