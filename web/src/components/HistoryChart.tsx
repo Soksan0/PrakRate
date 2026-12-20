@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { rateNum as fmtRate } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import { Chart, Table } from './Icons'
@@ -29,10 +29,14 @@ export default function HistoryChart({ series, caption }: { series: Series[]; ca
   const [hover, setHover] = useState<string | null>(null)
   const [table, setTable] = useState(false)
 
-  useEffect(() => {
+  // The chart is as wide as its box. It is measured before the first paint, so it never flashes at a default
+  // width, and a 300px minimum used to make the bank page wider than a 320px phone.
+  useLayoutEffect(() => {
     const el = wrap.current
     if (!el) return
-    const ro = new ResizeObserver(([e]) => setW(Math.max(300, e.contentRect.width)))
+    const fit = (width: number) => setW(Math.max(160, width))
+    fit(el.getBoundingClientRect().width)
+    const ro = new ResizeObserver(([e]) => fit(e.contentRect.width))
     ro.observe(el)
     return () => ro.disconnect()
   }, [])

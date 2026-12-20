@@ -6,11 +6,39 @@ const PP_OFFSET = 7 * HOUR // Phnom Penh is UTC+7, no daylight saving
 const WHOLE = new Set(['KHR', 'VND', 'JPY', 'KRW', 'IDR', 'LAK', 'TWD'])
 export const decimals = (cur: string) => (WHOLE.has(cur) ? 0 : 2)
 
-/** Round down to what a counter actually hands over (riel to the nearest 100). */
+/**
+ * Money is worked out as exact fractions of whole numbers (BigInt), built from each number's shortest
+ * decimal text, so a rate of 33.48 is 3348/100 and not a binary approximation. Floats were off by one
+ * smallest unit on large payouts (13,391,999.99 instead of 13,392,000) and a fixed fudge could not fix that.
+ */
+interface Frac { n: bigint; d: bigint }
+function toFrac(x: number): Frac {
+  let s = String(x)
+  if (/e/i.test(s)) s = x.toFixed(20).replace(/0+$/, '') // very small numbers print with an exponent
+  const neg = s.startsWith('-')
+  if (neg) s = s.slice(1)
+  const [whole, fraction = ''] = s.split('.')
+  const n = BigInt(whole + fraction)
+  return { n: neg ? -n : n, d: 10n ** BigInt(fraction.length) }
+}
+const mul = (a: Frac, b: Frac): Frac => ({ n: a.n * b.n, d: a.d * b.d })
+const div = (a: Frac, b: Frac): Frac => ({ n: a.n * b.d, d: a.d * b.n })
+
+/** Round an exact amount down to what a counter actually hands over (riel to the nearest 100). */
+function floorFrac(cur: string, v: Frac): number {
+  if (cur === 'KHR') return Number(v.n / (v.d * 100n)) * 100
+  const dp = decimals(cur)
+  return Number((v.n * 10n ** BigInt(dp)) / v.d) / 10 ** dp
+}
+
+/** Round a number down to what a counter hands over, exactly as written (98.039 dollars is 98.03). */
 export function roundDown(cur: string, v: number) {
-  if (cur === 'KHR') return Math.floor(v / 100 + 1e-9) * 100
-  const n = 10 ** decimals(cur)
-  return Math.floor(v * n + 1e-7) / n
+  return floorFrac(cur, toFrac(v))
+}
+
+/** a x b, rounded down for `cur`, with no floating-point error (for example an amount times an official rate). */
+export function product(cur: string, a: number, b: number) {
+  return floorFrac(cur, mul(toFrac(a), toFrac(b)))
 }
 
 const ppDay = (ms: number) => new Date(ms + PP_OFFSET).toISOString().slice(0, 10)
@@ -30,9 +58,9 @@ export function expiresAt(r: Rate, holidays: Set<string>) {
 
 export interface Step { from: string; to: string; rate: number; r: Rate }
 
-function step(r: Rate, from: string, to: string): (Step & { apply: (v: number) => number }) | null {
-  if (r.base === from && r.quote === to && r.buy) { const x = r.buy; return { from, to, rate: x, r, apply: v => v * x } }
-  if (r.quote === from && r.base === to && r.sell) { const x = r.sell; return { from, to, rate: x, r, apply: v => v / x } }
+function step(r: Rate, from: string, to: string): (Step & { apply: (v: Frac) => Frac }) | null {
+  if (r.base === from && r.quote === to && r.buy) { const x = r.buy; const f = toFrac(x); return { from, to, rate: x, r, apply: v => mul(v, f) } }
+  if (r.quote === from && r.base === to && r.sell) { const x = r.sell; const f = toFrac(x); return { from, to, rate: x, r, apply: v => div(v, f) } }
   return null
 }
 
@@ -42,14 +70,14 @@ export interface Offer {
 
 /** Best way to change `amount` of `have` into `want` at one bank, on one channel. Never mixes banks. */
 export function offer(rates: Rate[], have: string, want: string, amount: number, now: number, holidays: Set<string>): Offer | null {
-  if (!(amount > 0) || have === want || !rates.length) return null
+  if (!(amount > 0) || !Number.isFinite(amount) || have === want || !rates.length) return null
   const build = (steps: NonNullable<ReturnType<typeof step>>[]): Offer => {
-    let v = amount
+    let v = toFrac(amount)
     for (const s of steps) v = s.apply(v)
     return {
       provider: rates[0].provider, channel: rates[0].channel,
       steps: steps.map(({ from, to, rate, r }) => ({ from, to, rate, r })),
-      payout: roundDown(want, v),
+      payout: floorFrac(want, v),
       current: steps.every(s => now <= expiresAt(s.r, holidays)),
       published_at: steps.map(s => s.r.published_at).sort()[0],
     }

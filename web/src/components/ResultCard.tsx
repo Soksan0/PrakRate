@@ -8,7 +8,7 @@ import CountUp from './CountUp'
 import { ArrowRight, Check, Clock } from './Icons'
 
 /** Banks whose own icon is in public/logos. Any other bank, or a logo that fails to load, shows initials. */
-const LOGOS = new Set(['acleda', 'canadia', 'ftb', 'kbprasac', 'sacombank', 'wing'])
+const LOGOS = new Set(['acleda', 'canadia', 'ftb', 'kbprasac', 'sacombank', 'wing', 'vattanac', 'aba', 'cpb', 'mb', 'phillip', 'amret', 'prince', 'bred'])
 
 export function BankTile({ id, name, size = 'md' }: { id: string; name: string; size?: 'sm' | 'md' | 'lg' }) {
   const [broken, setBroken] = useState(false)

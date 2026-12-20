@@ -15,6 +15,15 @@ describe('roundDown', () => {
 })
 
 describe('offer', () => {
+  it('a large payout is exact, not one unit short', () => {
+    // 400,000 x 33.48 is exactly 13,392,000.00; floating point gives 13,391,999.999999998
+    expect(offer([rate({ quote: 'THB', buy: 33.48, sell: 33.6 })], 'USD', 'THB', 400_000, fri, noHolidays)?.payout).toBe(13_392_000)
+    // two steps (EUR -> USD -> KHR): 400,000 x 1.0421 x 4070.5 = 1,696,747,220 exactly, handed over as 1,696,747,200
+    expect(offer([rate({ base: 'EUR', quote: 'USD', buy: 1.0421, sell: 1.1 }), rate({ buy: 4070.5 })], 'EUR', 'KHR', 400_000, fri, noHolidays)?.payout).toBe(1_696_747_200)
+  })
+  it('refuses an infinite amount instead of throwing', () => {
+    expect(offer([rate({})], 'USD', 'KHR', Infinity, fri, noHolidays)).toBeNull()
+  })
   it('uses the buy rate when you hand over the base currency', () =>
     expect(offer([rate({})], 'USD', 'KHR', 100, fri, noHolidays)?.payout).toBe(407_000))
   it('uses the sell rate when you take the base currency', () =>

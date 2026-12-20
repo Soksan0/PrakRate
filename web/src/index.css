@@ -15,7 +15,7 @@
   --color-paper: #f5f7fb;
   --color-ink: #0e1630;
   --color-ink-2: #4a5470;
-  --color-ink-3: #6b7491;
+  --color-ink-3: #626b86; /* was #6b7491: 4.32:1 on the page background, now 4.9:1 */
   --color-line: #dde3ef;
   --color-gold: #f6c343;
   --color-gold-ink: #6b4a00;
@@ -47,6 +47,9 @@ a { text-underline-offset: 3px; }
   transition: transform .12s ease, box-shadow .15s ease, background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 .btn:active { transform: translateY(1px) scale(.98); }
+/* Phones: buttons and button-style links are at least 44px tall so a thumb can hit them (WCAG 2.5.5).
+   Round icon buttons (size-*) keep their shape; mouse layouts keep their sizes. */
+@media (max-width: 639px) { .btn:not([class*="size-"]) { min-height: 2.75rem; } }
 .btn-primary {
   @apply bg-royal text-white;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(13 27 77 / .25), 0 4px 12px -4px rgb(36 71 214 / .55);

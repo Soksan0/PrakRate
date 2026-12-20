@@ -37,7 +37,8 @@ export function when(iso: string, withTime: boolean, lang: 'en' | 'km') {
   if (!withTime) return day
   const time = d.toLocaleTimeString(lang === 'km' ? 'km-KH' : 'en-US',
     { timeZone: 'Asia/Phnom_Penh', hour: 'numeric', minute: '2-digit' })
-  return `${day}, ${time.toLowerCase()}`
+  // a no-break space before am/pm keeps "8:20 am" together on narrow screens
+  return `${day}, ${time.toLowerCase().replace(/\s(?=[ap]m$)/, '\u00a0')}`
 }
 
 export const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }

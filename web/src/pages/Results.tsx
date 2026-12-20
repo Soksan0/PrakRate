@@ -5,7 +5,7 @@ import CountUp from '../components/CountUp'
 import { Loading, LoadError } from '../components/Layout'
 import ResultCard from '../components/ResultCard'
 import SearchBar, { parseQuery, toQuery } from '../components/SearchBar'
-import { compareBanks, roundDown } from '../lib/compare'
+import { compareBanks, product } from '../lib/compare'
 import { useChangers, useRates } from '../lib/data'
 import { money, amount, nbcRate, rateText, when } from '../lib/format'
 import { useI18n } from '../lib/i18n'
@@ -25,7 +25,7 @@ export default function Results() {
     const listed = data.providers.filter(p => p.listing === 'public').map(p => p.id)
     const { ranked, older } = compareBanks(data.rates, listed, s.have, s.want, s.amount, now, holidays)
     const official = nbcRate(data.reference.latest, s.have, s.want)
-    const nbc = official ? roundDown(s.want, s.amount * official) : null
+    const nbc = official ? product(s.want, s.amount, official) : null
     const byId = Object.fromEntries(data.providers.map(p => [p.id, p]))
     return { ranked, older, nbc, official, byId, best: ranked[0]?.payout ?? null }
   }, [data, s.have, s.want, s.amount, now])
@@ -44,12 +44,12 @@ export default function Results() {
       </div>
 
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-[1fr_300px]">
-        <section aria-live="polite" className="min-w-0">
+        <section className="min-w-0">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
             <h1 className="wide num text-2xl font-extrabold tracking-tight">
               {amount(s.amount, s.have)} {s.have} <span className="text-ink-3">{t('to')}</span> {s.want}
             </h1>
-            <p className="text-sm text-ink-3">{view.ranked.length} {t('banksCompared')}</p>
+            <p role="status" className="text-sm text-ink-3">{view.ranked.length} {t('banksCompared')}</p>
           </div>
 
           {view.ranked.length === 0 && <p className="panel p-6 text-ink-2">{t('nothingCurrent')}</p>}

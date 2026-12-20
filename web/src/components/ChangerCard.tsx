@@ -48,7 +48,9 @@ export default function ChangerCard({ c }: { c: Changer }) {
         <a href={mapsDirections(c.maps_query)} target="_blank" rel="noreferrer" className="btn btn-quiet px-3 py-1.5 text-sm">
           <Navigate className="size-4" />{t('directions')}
         </a>
-        <a href={mapsSearch(c.maps_query)} target="_blank" rel="noreferrer" className="btn btn-ghost px-2.5 py-1.5 text-sm">{t('map')}</a>
+        <a href={mapsSearch(c.maps_query)} target="_blank" rel="noreferrer" className="btn btn-quiet px-3 py-1.5 text-sm font-semibold text-royal">
+          <MapPin className="size-4" />{t('seeOnMaps')}
+        </a>
         {others.map(k => {
           const I = icon(k.kind)
           return <a key={k.url} href={k.url} target="_blank" rel="noreferrer" className="btn btn-ghost px-2.5 py-1.5 text-sm"><I className="size-4" />{k.label}</a>

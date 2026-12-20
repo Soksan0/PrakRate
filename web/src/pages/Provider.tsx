@@ -6,7 +6,7 @@ import { ArrowLeft, External, Globe, MapPin, Navigate, Phone, Search } from '../
 import { Loading, LoadError } from '../components/Layout'
 import { BankTile, Freshness } from '../components/ResultCard'
 import { parseQuery, toQuery } from '../components/SearchBar'
-import { compareBanks, expiresAt, roundDown } from '../lib/compare'
+import { compareBanks, expiresAt, product } from '../lib/compare'
 import { useRates, type Rate } from '../lib/data'
 import { ago, host, mapsDirections, mapsEmbed, mapsSearch, money, amount, nbcRate, pct, rateNum, rateText } from '../lib/format'
 import { useI18n } from '../lib/i18n'
@@ -21,7 +21,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
     <div role="group" aria-label={label} className="inline-flex rounded-xl bg-paper p-1 ring-1 ring-line">
       {options.map(([v, text]) => (
         <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
-          className={`btn rounded-lg px-3 py-1 text-sm ${value === v ? 'bg-white text-ink shadow-[0_1px_3px_rgb(14_22_48/.15)] ring-1 ring-line' : 'text-ink-3 hover:text-ink'}`}>
+          className={`btn min-w-11 rounded-lg px-3 py-1 text-sm ${value === v ? 'bg-white text-ink shadow-[0_1px_3px_rgb(14_22_48/.15)] ring-1 ring-line' : 'text-ink-3 hover:text-ink'}`}>
           {text}
         </button>
       ))}
@@ -52,7 +52,7 @@ export default function ProviderPage() {
     const offer = [...ranked, ...older].find(o => o.provider === p.id) ?? null
     const rank = ranked.findIndex(o => o.provider === p.id) + 1
     const official = nbcRate(data.reference.latest, s.have, s.want)
-    const nbc = official ? roundDown(s.want, s.amount * official) : null
+    const nbc = official ? product(s.want, s.amount, official) : null
     return { offer, rank, total: ranked.length, best: ranked[0]?.payout ?? null, nbc, holidays }
   }, [data, p, s.have, s.want, s.amount, now])
 
@@ -95,8 +95,8 @@ export default function ProviderPage() {
         <div className="min-w-0 space-y-2">
           <h1 className="wide text-2xl font-extrabold tracking-tight sm:text-3xl">{p.name}</h1>
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {p.website && <a href={p.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-royal hover:underline"><Globe className="size-4" />{host(p.website)}</a>}
-            {p.phone && <a href={`tel:${p.phone.replace(/\s/g, '')}`} className="inline-flex items-center gap-1 font-medium text-royal hover:underline"><Phone className="size-4" />{p.phone}</a>}
+            {p.website && <a href={p.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 py-1.5 font-medium text-royal hover:underline"><Globe className="size-4" />{host(p.website)}</a>}
+            {p.phone && <a href={`tel:${p.phone.replace(/\s/g, '')}`} className="inline-flex items-center gap-1 py-1.5 font-medium text-royal hover:underline"><Phone className="size-4" />{p.phone}</a>}
           </p>
           {p.notes && <p className="max-w-[70ch] text-sm text-ink-2">{p.notes}</p>}
         </div>
@@ -126,9 +126,9 @@ export default function ProviderPage() {
             <section className="panel p-5" aria-labelledby="rates-h">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="rates-h" className="wide text-lg font-bold">{t('allRates')}</h2>
-                <a href={p.rates_page} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-royal hover:underline">{t('checkSite')}<External className="size-3.5" /></a>
+                <a href={p.rates_page} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 py-1.5 text-sm font-medium text-royal hover:underline">{t('checkSite')}<External className="size-3.5" /></a>
               </div>
-              <div className="-mx-5 overflow-x-auto px-5">
+              <div className="-mx-5 overflow-x-auto px-5" role="region" aria-label={t('allRates')} tabIndex={0}>
                 <table className="num w-full min-w-[520px] text-sm">
                   <thead className="text-left text-xs text-ink-3">
                     <tr className="border-b border-line">

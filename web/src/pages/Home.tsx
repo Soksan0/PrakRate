@@ -24,6 +24,7 @@ export default function Home() {
   const { t, lang } = useI18n()
   const { data, error } = useRates()
   const [now] = useState(() => Date.now())
+  const [moreBanks, setMoreBanks] = useState(false)
 
   const common = useMemo(() => {
     if (!data) return []
@@ -35,6 +36,7 @@ export default function Home() {
   if (error) return <LoadError />
   const name = (id: string) => data?.providers.find(p => p.id === id)?.name ?? id
   const banks = data?.meta.sources.filter(s => s.id !== 'nbc') ?? []
+  const linkOnly = data?.providers.filter(p => p.listing === 'link') ?? []
 
   return (
     <div>
@@ -62,7 +64,7 @@ export default function Home() {
                     <div className="min-w-0">
                       <p className="num font-semibold">{amount(s.amount, s.have)} {s.have} <span className="text-ink-3">{t('to')}</span> {s.want}</p>
                       {best ? (
-                        <p className="num truncate text-sm text-ink-2">
+                        <p className="num text-sm text-ink-2">
                           <span className="font-semibold text-ink">{money(best.payout, s.want)} {s.want}</span> {t('bestAt').toLowerCase()} {name(best.provider)}
                         </p>
                       ) : <p className="text-sm text-ink-3">{t('noPair')}</p>}
@@ -80,19 +82,48 @@ export default function Home() {
                 <h2 className="wide text-xl font-bold">{t('sourcesTitle')}</h2>
                 <p className="mt-2 text-sm text-ink-2">{t('sourcesNote')}</p>
               </div>
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-2 min-[460px]:grid-cols-2 sm:grid-cols-3">
                 {banks.map(s => (
                   <li key={s.id} className="flex">
                     <a href={s.url} target="_blank" rel="noreferrer" className="lift flex w-full min-w-0 items-center gap-3 rounded-xl border border-gold/40 bg-white px-3 py-2.5">
                       <BankTile id={s.id} name={s.name} size="sm" />
                       <span className="min-w-0">
                         <span className="block text-sm leading-snug font-semibold">{s.name}</span>
-                        <span className="block truncate text-xs text-ink-3">{host(s.url)}</span>
+                        <span className="block text-xs break-words text-ink-3">{host(s.url)}</span>
                         <span className="block text-xs text-ink-3">{when(s.read_at, true, lang)}</span>
                       </span>
                     </a>
                   </li>
                 ))}
+                {!moreBanks && (
+                  <li className="flex">
+                    <button type="button" onClick={() => setMoreBanks(true)} aria-expanded={moreBanks}
+                      className="lift flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-dashed border-gold/60 bg-white/60 px-3 py-2.5 text-left">
+                      <span className="text-sm font-semibold">{t('seeOtherBanks')} ({linkOnly.length})</span>
+                      <ArrowRight className="size-4 shrink-0" />
+                    </button>
+                  </li>
+                )}
+                {moreBanks && linkOnly.map(p => (
+                  <li key={p.id} className="flex">
+                    <a href={p.rates_page || p.website} target="_blank" rel="noreferrer" className="lift flex w-full min-w-0 items-center gap-3 rounded-xl border border-gold/40 bg-white px-3 py-2.5">
+                      <BankTile id={p.id} name={p.name} size="sm" />
+                      <span className="min-w-0">
+                        <span className="block text-sm leading-snug font-semibold">{p.name}</span>
+                        <span className="block text-xs break-words text-ink-3">{host(p.website)}</span>
+                        <span className="block text-xs text-ink-3">{t('visitSiteBtn')} ↗</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+                {moreBanks && (
+                  <li className="flex">
+                    <button type="button" onClick={() => setMoreBanks(false)} aria-expanded={moreBanks}
+                      className="lift flex min-h-11 w-full min-w-0 items-center justify-center gap-3 rounded-xl border border-dashed border-gold/60 bg-white/60 px-3 py-2.5 text-sm font-semibold">
+                      {t('showFewerBanks')}
+                    </button>
+                  </li>
+                )}
               </ul>
             </div>
           </section>
