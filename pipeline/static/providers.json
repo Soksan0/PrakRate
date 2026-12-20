@@ -117,5 +117,83 @@
     "phone": "",
     "head_office": null,
     "notes": "MB's page shows the time you open it rather than when the rate was set, so PrakRate cannot tell how old a rate is and links to MB's page instead of ranking it."
+  },
+  {
+    "id": "aba",
+    "name": "ABA Bank",
+    "kind": "bank",
+    "listing": "link",
+    "contacts": [],
+    "website": "https://www.ababank.com",
+    "rates_page": "https://www.ababank.com",
+    "branches_page": "",
+    "phone": "",
+    "head_office": null,
+    "notes": "Its site blocks automatic requests, so PrakRate links to ABA's own site and does not read its rates."
+  },
+  {
+    "id": "phillip",
+    "name": "Phillip Bank",
+    "kind": "bank",
+    "listing": "link",
+    "contacts": [],
+    "website": "https://www.phillipbank.com.kh",
+    "rates_page": "https://www.phillipbank.com.kh",
+    "branches_page": "",
+    "phone": "",
+    "head_office": null,
+    "notes": "Its site blocks automatic requests, so PrakRate links to the bank's own site and does not read its rates."
+  },
+  {
+    "id": "prince",
+    "name": "Prince Bank",
+    "kind": "bank",
+    "listing": "link",
+    "contacts": [],
+    "website": "https://www.princebank.com.kh",
+    "rates_page": "https://www.princebank.com.kh",
+    "branches_page": "",
+    "phone": "",
+    "head_office": null,
+    "notes": "Its site blocks automatic requests, so PrakRate links to the bank's own site and does not read its rates."
+  },
+  {
+    "id": "amret",
+    "name": "Amret",
+    "kind": "bank",
+    "listing": "link",
+    "contacts": [],
+    "website": "https://www.amret.com.kh",
+    "rates_page": "https://www.amret.com.kh",
+    "branches_page": "",
+    "phone": "",
+    "head_office": null,
+    "notes": "Its site blocks automatic requests, so PrakRate links to the bank's own site and does not read its rates."
+  },
+  {
+    "id": "bred",
+    "name": "BRED Cambodia",
+    "kind": "bank",
+    "listing": "link",
+    "contacts": [],
+    "website": "https://bredcambodia.com",
+    "rates_page": "https://bredcambodia.com",
+    "branches_page": "",
+    "phone": "",
+    "head_office": null,
+    "notes": "Its site blocks automatic requests, so PrakRate links to the bank's own site and does not read its rates."
+  },
+  {
+    "id": "vattanac",
+    "name": "Vattanac Bank",
+    "kind": "bank",
+    "listing": "link",
+    "contacts": [],
+    "website": "https://www.vattanacbank.com",
+    "rates_page": "https://www.vattanacbank.com",
+    "branches_page": "",
+    "phone": "",
+    "head_office": null,
+    "notes": "No public rate page was found, so PrakRate links to the bank's own site."
   }
 ]

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -162,8 +161,8 @@ def build(out_dir: str, previous: str | None = None, now: datetime | None = None
     write("rates", rates)
     write("reference", reference)
     write("history", {"version": 2, "rates": history})
-    for name in ("providers", "changers"):
-        shutil.copyfile(STATIC / f"{name}.json", out / f"{name}.json")
+    for name in ("providers", "changers"):  # hand-kept, pretty-printed in the repo; written compact for the site
+        write(name, json.loads((STATIC / f"{name}.json").read_text(encoding="utf-8")))
     return meta
 
 
